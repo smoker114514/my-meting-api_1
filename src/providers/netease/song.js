@@ -1,7 +1,28 @@
 import { request } from "./util.js"
 import { map_song_list } from "./util.js"
+import config from "../../config.js"
+
+/**
+ * 将 Cookie 字符串解析为对象
+ */
+const parseCookieString = (str) => {
+    if (!str) return {}
+    if (typeof str === 'object') return str
+    const obj = {}
+    str.split(';').forEach(pair => {
+        const idx = pair.indexOf('=')
+        if (idx > -1) {
+            const k = pair.slice(0, idx).trim()
+            const v = pair.slice(idx + 1).trim()
+            if (k) obj[k] = v
+        }
+    })
+    return obj
+}
 
 export const get_song_url = async (id, cookie = '') => {
+    const rawCookie = cookie || config.NETEASE_COOKIE
+    const cookieObj = parseCookieString(rawCookie)
 
     const data = {
         ids: '[' + id + ']',
@@ -19,7 +40,7 @@ export const get_song_url = async (id, cookie = '') => {
             {
                 crypto: 'eapi',
                 url: '/api/song/enhance/player/url/v1',
-                cookie: {}
+                cookie: cookieObj,
             },
         )
     } catch (e) {
@@ -40,8 +61,6 @@ export const get_song_info = async (id, cookie = '') => {
         crypto: 'weapi',
     })
 
-    // console.log(res)
-
     if (!res.songs) {
         throw res
     }
@@ -49,8 +68,3 @@ export const get_song_info = async (id, cookie = '') => {
     res = map_song_list(res)
     return res
 }
-
-
-// const res = await get_song_info('1874976923');
-// const res = await get_song_url('1874976923');
-// console.log(res)
