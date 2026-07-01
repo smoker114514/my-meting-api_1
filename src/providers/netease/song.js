@@ -31,6 +31,15 @@ export const get_song_url = async (id, cookie = '') => {
     }
 
     let res = {}
+    let debugInfo = {
+        cookie_set: !!config.NETEASE_COOKIE,
+        cookie_length: (config.NETEASE_COOKIE || '').length,
+        cookie_has_music_u: cookieObj.MUSIC_U ? true : false,
+        request_cookie_keys: Object.keys(cookieObj),
+        res_code: null,
+        res_data_length: 0,
+        res_first_url: null,
+    }
 
     try {
         res = await request(
@@ -43,13 +52,22 @@ export const get_song_url = async (id, cookie = '') => {
                 cookie: cookieObj,
             },
         )
+        debugInfo.res_code = res.code
+        debugInfo.res_data_length = res.data ? res.data.length : 0
+        debugInfo.res_first_url = res.data && res.data[0] ? res.data[0].url : null
     } catch (e) {
+        debugInfo.error = e.message
         console.error(e)
     }
 
     const url = res.data && res.data[0]?.url?.replace('http://', 'https://')
-    return url || `https://music.163.com/song/media/outer/url?id=${id}.mp3`
 
+    if (!url) {
+        // 返回调试信息（@开头会被 api.js 当作文本返回，不重定向）
+        return '@debug: ' + JSON.stringify(debugInfo)
+    }
+
+    return url
 }
 
 export const get_song_info = async (id, cookie = '') => {
